@@ -1,6 +1,6 @@
 {
   "hud": {
-    "compact": true
+    "layout": "compact"
   },
   "palette": {
     "shared": {

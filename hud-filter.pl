@@ -1,6 +1,6 @@
 #!/usr/bin/perl -0777
 # hud-data.mjs key/value lines -> E2 layout: identity row, rule, meters in two columns (ctx over cch | 5h over wk), rule, activity row.
-# hud.compact in claudzilla.json: no rules, and all meters on one row when the width allows.
+# hud.layout "compact" in claudzilla.json: no rules, and all meters on one row when the width allows.
 # Personal copy of claudzilla's claude/hud/hud-filter.pl: opencode palette, line bars, no email, time, date or session info.
 use strict; use warnings;
 # This copy lives outside the clone, so the version and trace.pl are read from the clone the hud link points into.

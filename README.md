@@ -15,9 +15,10 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 | File | Purpose |
 | --- | --- |
 | `apply.sh` | Applies everything on this machine. It is also how you update claudzilla. |
-| `hud-filter.pl` | My copy of claudzilla's status line script, `claude/hud/hud-filter.pl`, with the changes above. |
+| `hud-data.mjs` | A copy of claudzilla v1.8.0's status line data script, which reads the session. It also accepts `"layout": "compact"`. claudzilla v1.9.0 replaced it with `hud.pl`. |
+| `hud-filter.pl` | My copy of claudzilla v1.8.0's status line drawing script, `claude/hud/hud-filter.pl`, with the changes above. |
 | `theme.json` | The Claude Code theme. |
-| `settings.overrides.json` | Selects the theme and points the status line at `hud-filter.pl`. |
+| `settings.overrides.json` | Selects the theme and points the status line at `hud-data.mjs` and `hud-filter.pl`. |
 | `claudzilla.json` | Turns on the compact status line and sets the margin panel colors through claudzilla's `palette` key. |
 
 ## Install on a new machine
@@ -41,7 +42,7 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 
 1. It stops before changing anything if claudzilla or its `hud` part is missing.
 2. It undoes the margin panel edit that older versions of this script made, then updates claudzilla to its newest release.
-3. It links this folder to `~/.claude/claudzilla-theme`, which is where the status line finds `hud-filter.pl`. If you move the folder, run `apply.sh` again.
+3. It links this folder to `~/.claude/claudzilla-theme`, which is where the status line finds `hud-data.mjs` and `hud-filter.pl`. If you move the folder, run `apply.sh` again.
 4. It links `settings.overrides.json` and `theme.json` into `~/.claude`. A real file already at either place is renamed to a `.bak` file first, so nothing is lost.
 5. It merges `claudzilla.json` into `~/.claude/claudzilla.json`, keeping the keys that are already there.
 6. It runs claudzilla's installer, which merges the settings.
@@ -69,9 +70,9 @@ claudzilla updates itself. To update right away, run the apply script again from
 
 ## Known limits
 
-- `hud-filter.pl` is a frozen copy, so it does not get later claudzilla fixes to the status line. If a claudzilla update changes what `hud-data.mjs` outputs, the status line may break. Deleting the `statusLine` entry from `settings.overrides.json` and running `apply.sh` brings back claudzilla's own status line.
+- `hud-data.mjs` and `hud-filter.pl` are frozen copies from claudzilla v1.8.0, so the status line does not get later claudzilla fixes or features. Deleting the `statusLine` entry from `settings.overrides.json` and running `apply.sh` brings back claudzilla's own status line.
 - The slash command menu can only color the text of the selected row. Claude Code has no theme setting for a row background.
 
 ## License
 
-`hud-filter.pl` is derived from claudzilla, which is under the MIT License. Its license is in `LICENSE.claudzilla`.
+`hud-data.mjs` and `hud-filter.pl` are derived from claudzilla, which is under the MIT License. Its license is in `LICENSE.claudzilla`.
