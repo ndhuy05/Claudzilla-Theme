@@ -22,6 +22,17 @@ if ! git -C "$CZ" diff --quiet -- "$MARGIN"; then
   fi
   git -C "$CZ" checkout -- "$MARGIN"
 fi
+# The prompt card patch at the end edits the clone, so undo it before updating; refuse if the file holds other edits.
+FOLIO=plugins/folio/hooks/register.tsx
+CARD='// claudzilla-theme: no prompt card'
+if ! git -C "$CZ" diff --quiet -- "$FOLIO"; then
+  if git -C "$CZ" diff -U0 -- "$FOLIO" | grep -vE '^(\+\+\+|---) ' | grep -E '^[+-]' |
+     grep -vF "$CARD" >/dev/null; then
+    echo "apply.sh: $CZ/$FOLIO has edits besides the prompt card patch; resolve them first" >&2
+    exit 1
+  fi
+  git -C "$CZ" checkout -- "$FOLIO"
+fi
 # Like claudzilla's own updater, move only to the newest release tag, never past it.
 { git -C "$CZ" fetch -q &&
   git -C "$CZ" merge -q --ff-only "$(git -C "$CZ" describe --tags --abbrev=0 --match 'v[0-9]*' '@{u}')"; } ||
@@ -56,3 +67,10 @@ fs.writeFileSync(dst,JSON.stringify({...cur,...add,hud:{...cur.hud,...add.hud}},
 
 # Merges settings.overrides.json into settings.json.
 "$CZ/install.sh" "$@"
+
+# folio draws each typed prompt as a card and has no setting to stop it; return early so Claude Code's own message shows.
+# The return sits after folio's transcript and image bookkeeping, which its rail needs, and skips only the card.
+# claudzilla's auto-update waits while a release touches folio, so update by running this script again.
+CARD="$CARD" perl -i -pe '
+  $n += s{^(\s*)(const tag = sent && time \?)}{$1return native $ENV{CARD}\n$1$2};
+  END { die "apply.sh: expected 1 prompt card line in folio register.tsx, changed $n\n" if $n != 1 }' "$CZ/$FOLIO"

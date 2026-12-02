@@ -9,6 +9,7 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 | Claude Code theme | A custom theme named `opencode`, based on `dark`, with opencode's colors. |
 | Status line | A compact layout with solid line bars, full labels (`context`, `cache`, `weekly`) and bars of equal length. Each bar is teal, turns amber at 50% and red above 80%. Only the git changes stand out on the top row: the path is plain text, the branch is purple and the version is grey. The email, time, date, session ID, session name and session time are hidden, and the animations are off. |
 | Margin panel | Its fixed colors (labels, faint text, rewind and done marks) use the opencode palette. It needs claudzilla v1.8.0 or later. |
+| Your messages | Typed prompts show as plain Claude Code messages instead of folio's prompt cards. |
 
 ## Files
 
@@ -41,19 +42,22 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 `apply.sh` does the following, in order:
 
 1. It stops before changing anything if claudzilla or its `hud` part is missing.
-2. It undoes the margin panel edit that older versions of this script made, then updates claudzilla to its newest release.
+2. It undoes its prompt card patch, and the margin panel edit that older versions of this script made, then updates claudzilla to its newest release.
 3. It links this folder to `~/.claude/claudzilla-theme`, which is where the status line finds `hud-data.mjs` and `hud-filter.pl`. If you move the folder, run `apply.sh` again.
 4. It links `settings.overrides.json` and `theme.json` into `~/.claude`. A real file already at either place is renamed to a `.bak` file first, so nothing is lost.
 5. It merges `claudzilla.json` into `~/.claude/claudzilla.json`, keeping the keys that are already there.
 6. It runs claudzilla's installer, which merges the settings.
+7. It patches folio in the claudzilla clone so that it stops drawing prompt cards. claudzilla has no setting for this.
 
 ## Update claudzilla
 
-claudzilla updates itself. To update right away, run the apply script again from this folder:
+The prompt card patch edits a tracked file in the claudzilla clone. claudzilla's auto-update holds back any release that changes folio, so run the apply script again from this folder to update:
 
 ```bash
 ./apply.sh --yes
 ```
+
+The script stops with an error if that file holds any edit besides the patch, so it never discards your own changes.
 
 ## Change something
 
@@ -66,11 +70,13 @@ claudzilla updates itself. To update right away, run the apply script again from
 
 1. Delete `~/.claude/settings.overrides.json`, `~/.claude/themes/opencode.json` and the `~/.claude/claudzilla-theme` link.
 2. Remove the `palette` key from `~/.claude/claudzilla.json`.
-3. Run `~/claudzilla/install.sh`, then restart Claude Code.
+3. Restore folio: `git -C ~/claudzilla checkout -- plugins/folio/hooks/register.tsx`.
+4. Run `~/claudzilla/install.sh`, then restart Claude Code.
 
 ## Known limits
 
 - `hud-data.mjs` and `hud-filter.pl` are frozen copies from claudzilla v1.8.0, so the status line does not get later claudzilla fixes or features. Deleting the `statusLine` entry from `settings.overrides.json` and running `apply.sh` brings back claudzilla's own status line.
+- If folio changes the code around the prompt card, `apply.sh` fails with `expected 1 prompt card line`, and the cards come back after the next run.
 - The slash command menu can only color the text of the selected row. Claude Code has no theme setting for a row background.
 
 ## License
