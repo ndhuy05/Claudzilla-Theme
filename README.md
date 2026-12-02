@@ -10,6 +10,7 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 | Status line | A compact layout with solid line bars, full labels (`context`, `cache`, `weekly`) and bars of equal length. Each bar is teal, turns amber at 50% and red above 80%. Only the git changes stand out on the top row: the path is plain text, the branch is purple and the version is grey. The email, time, date, session ID, session name and session time are hidden, and the animations are off. |
 | Margin panel | Its fixed colors (labels, faint text, rewind and done marks) use the opencode palette. It needs claudzilla v1.8.0 or later. |
 | Your messages | Typed prompts show as plain Claude Code messages instead of folio's prompt cards. |
+| Panel rail icons | Material Design icons instead of Codicons. They need a Nerd Font, such as MesloLGS NF. |
 
 ## Files
 
@@ -42,22 +43,23 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 `apply.sh` does the following, in order:
 
 1. It stops before changing anything if claudzilla or its `hud` part is missing.
-2. It undoes its prompt card patch, and the margin panel edit that older versions of this script made, then updates claudzilla to its newest release.
+2. It undoes its prompt card and rail icon patches, and the margin panel edit that older versions of this script made, then updates claudzilla to its newest release.
 3. It links this folder to `~/.claude/claudzilla-theme`, which is where the status line finds `hud-data.mjs` and `hud-filter.pl`. If you move the folder, run `apply.sh` again.
 4. It links `settings.overrides.json` and `theme.json` into `~/.claude`. A real file already at either place is renamed to a `.bak` file first, so nothing is lost.
 5. It merges `claudzilla.json` into `~/.claude/claudzilla.json`, keeping the keys that are already there.
 6. It runs claudzilla's installer, which merges the settings.
 7. It patches folio in the claudzilla clone so that it stops drawing prompt cards. claudzilla has no setting for this.
+8. It patches margin in the clone to use the Material Design rail icons.
 
 ## Update claudzilla
 
-The prompt card patch edits a tracked file in the claudzilla clone. claudzilla's auto-update holds back any release that changes folio, so run the apply script again from this folder to update:
+The prompt card and rail icon patches edit tracked files in the claudzilla clone. claudzilla's auto-update holds back any release that changes folio or margin, so run the apply script again from this folder to update:
 
 ```bash
 ./apply.sh --yes
 ```
 
-The script stops with an error if that file holds any edit besides the patch, so it never discards your own changes.
+The script stops with an error if either file holds any edit besides its patch, so it never discards your own changes.
 
 ## Change something
 
@@ -70,7 +72,7 @@ The script stops with an error if that file holds any edit besides the patch, so
 
 1. Delete `~/.claude/settings.overrides.json`, `~/.claude/themes/opencode.json` and the `~/.claude/claudzilla-theme` link.
 2. Remove the `palette` key from `~/.claude/claudzilla.json`.
-3. Restore folio: `git -C ~/claudzilla checkout -- plugins/folio/hooks/register.tsx`.
+3. Restore folio and margin: `git -C ~/claudzilla checkout -- plugins/folio/hooks/register.tsx plugins/margin/hooks/kit.tsx`.
 4. Run `~/claudzilla/install.sh`, then restart Claude Code.
 
 ## Known limits

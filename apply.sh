@@ -33,6 +33,16 @@ if ! git -C "$CZ" diff --quiet -- "$FOLIO"; then
   fi
   git -C "$CZ" checkout -- "$FOLIO"
 fi
+# Same for the rail icon patch at the end.
+KIT=plugins/margin/hooks/kit.tsx
+if ! git -C "$CZ" diff --quiet -- "$KIT"; then
+  if git -C "$CZ" diff -U0 -- "$KIT" | grep -vE '^(\+\+\+|---) ' | grep -E '^[+-]' |
+     grep -vE '^[+-]export const ICON = ' >/dev/null; then
+    echo "apply.sh: $CZ/$KIT has edits besides the rail icon patch; resolve them first" >&2
+    exit 1
+  fi
+  git -C "$CZ" checkout -- "$KIT"
+fi
 # Like claudzilla's own updater, move only to the newest release tag, never past it.
 { git -C "$CZ" fetch -q &&
   git -C "$CZ" merge -q --ff-only "$(git -C "$CZ" describe --tags --abbrev=0 --match 'v[0-9]*' '@{u}')"; } ||
@@ -74,3 +84,12 @@ fs.writeFileSync(dst,JSON.stringify({...cur,...add,hud:{...cur.hud,...add.hud}},
 CARD="$CARD" perl -i -pe '
   $n += s{^(\s*)(const tag = sent && time \?)}{$1return native $ENV{CARD}\n$1$2};
   END { die "apply.sh: expected 1 prompt card line in folio register.tsx, changed $n\n" if $n != 1 }' "$CZ/$FOLIO"
+
+# Rail icons: Material Design, solid shapes that read better at one cell than the default Codicons.
+# Each value is swapped in place, so a tab a later release adds keeps its own icon.
+perl -i -pe '
+  if (/^export const ICON = \{/) {
+    my %md = (Overview => "F0208", History => "F02DA", Explorer => "F024B", Git => "F02A2", Guide => "F05DA", Worlds => "F01E7");
+    for my $k (keys %md) { $n += s/\b$k: [\x27"][^\x27"]*[\x27"]/$k: "\\u{$md{$k}}"/ }
+  }
+  END { die "apply.sh: expected 6 rail icons in margin kit.tsx, changed $n\n" if $n != 6 }' "$CZ/$KIT"
