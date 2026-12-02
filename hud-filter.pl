@@ -305,8 +305,17 @@ if ($ONE) {
         $x += $col + 3;
     }
     my $slack = $W - 3 * $#cols; $slack -= vis($_) for @cols;
-    my $gap = @cols > 1 && $slack > 0 ? ' ' x int($slack / (2 * $#cols)) : '';
-    push @out, join($gap . $DIV . $gap, @cols);
+    if (@cols > 1 && $slack > 0) {
+        # rounding leftover goes one cell per side, a divider at a time, so the row ends at the right edge
+        my $g = int($slack / (2 * $#cols)); my $r = $slack - 2 * $#cols * $g;
+        my $row = $cols[0];
+        for my $i (1 .. $#cols) {
+            my ($l, $rt) = ($g, $g);
+            if ($r >= 2) { $l++; $rt++; $r -= 2 } elsif ($i == $#cols && $r) { $l++; $r-- }
+            $row .= (' ' x $l) . $DIV . (' ' x $rt) . $cols[$i];
+        }
+        push @out, $row;
+    } else { push @out, join($DIV, @cols) }
 } elsif ($TWO) {
     # a missing meter leaves its slot blank
     my $nr = $CRW - ($LW + 1) - 5 - 2 - $twr;
