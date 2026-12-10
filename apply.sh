@@ -64,9 +64,6 @@ link "$HERE" "$DEST/claudzilla-theme"
 # The installer reads this file and never writes it, so a link keeps edits here live.
 link "$HERE/settings.overrides.json" "$DEST/settings.overrides.json"
 
-# themes/ links into the claudzilla clone; an untracked file there does not block its auto-update.
-link "$HERE/theme.json" "$DEST/themes/opencode.json"
-
 # The installer rewrites claudzilla.json (its "install" key), so merge our keys in instead of linking.
 node -e '
 const fs=require("fs"),[mine,dst]=process.argv.slice(1);
@@ -77,6 +74,9 @@ fs.writeFileSync(dst,JSON.stringify({...cur,...add,hud:{...cur.hud,...add.hud}},
 
 # Merges settings.overrides.json into settings.json.
 "$CZ/install.sh" "$@"
+
+# After the installer, which can rebuild themes/ and drop a link added before it.
+link "$HERE/theme.json" "$DEST/themes/opencode.json"
 
 # folio draws each typed prompt as a card and has no setting to stop it; return early so Claude Code's own message shows.
 # The return sits after folio's transcript and image bookkeeping, which its rail needs, and skips only the card.
