@@ -51,6 +51,18 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 7. It patches folio in the claudzilla clone so that it stops drawing prompt cards. claudzilla has no setting for this.
 8. It patches margin in the clone to use the Material Design rail icons.
 
+## Font and icons
+
+The panel rail uses the Material Design icon set from Nerd Fonts, the `nf-md` glyphs. Without a Nerd Font they show as `�`.
+
+The terminal font is Cascadia, with MesloLGS NF as the fallback for the icons, so text keeps the Cascadia look. In Windows Terminal, set the font face of each profile under `profiles` in `settings.json`:
+
+```json
+"font": { "face": "Cascadia Mono, MesloLGS NF" }
+```
+
+Install MesloLGS NF first. Its four `.ttf` files are free from [powerlevel10k-media](https://github.com/romkatv/powerlevel10k-media). Cascadia ships with Windows Terminal.
+
 ## Update claudzilla
 
 The prompt card and rail icon patches edit tracked files in the claudzilla clone. claudzilla's auto-update holds back any release that changes folio or margin, so run the apply script again from this folder to update:
