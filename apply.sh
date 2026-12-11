@@ -113,18 +113,18 @@ link "$HERE/theme.json" "$DEST/themes/opencode.json"
 # folio draws each typed prompt as a card and has no setting to stop it; return early so Claude Code's own message shows.
 # The return sits after folio's transcript and image bookkeeping, which its rail needs, and skips only the card.
 # claudzilla's auto-update waits while a release touches folio, so update by running this script again.
-CARD="$CARD" perl -i -pe '
-  $n += s{^(\s*)(const tag = sent && time \?)}{$1return native $ENV{CARD}\n$1$2};
-  END { die "apply.sh: expected 1 prompt card line in folio register.tsx, changed $n\n" if $n != 1 }' "$CZ/$FOLIO"
+# Each patch reads the whole file and dies before perl -i writes it, so a mismatch leaves the file untouched.
+CARD="$CARD" perl -0777 -i -pe '
+  $n = s{^(\s*)(const tag = sent && time \?)}{$1return native $ENV{CARD}\n$1$2}gm || 0;
+  die "apply.sh: expected 1 prompt card line in folio register.tsx, changed $n\n" if $n != 1' "$CZ/$FOLIO"
 
 # Rail icons: Material Design, solid shapes that read better at one cell than the default Codicons.
 # Each value is swapped in place, so a tab a later release adds keeps its own icon.
-perl -i -pe '
-  if (/^export const ICON = \{/) {
-    my %md = (Overview => "F0208", History => "F02DA", Explorer => "F024B", Git => "F02A2", Guide => "F05DA", Worlds => "F01E7");
-    for my $k (keys %md) { $n += s/\b$k: [\x27"][^\x27"]*[\x27"]/$k: "\\u{$md{$k}}"/ }
-  }
-  END { die "apply.sh: expected 6 rail icons in margin kit.tsx, changed $n\n" if $n != 6 }' "$CZ/$KIT"
+perl -0777 -i -pe '
+  my %md = (Overview => "F0208", History => "F02DA", Explorer => "F024B", Git => "F02A2", Guide => "F05DA", Worlds => "F01E7");
+  $n = 0;
+  s{^(export const ICON = \{.*)$}{my $l = $1; for my $k (keys %md) { $n += $l =~ s/\b$k: [\x27"][^\x27"]*[\x27"]/$k: "\\u{$md{$k}}"/ } $l}me;
+  die "apply.sh: expected 6 rail icons in margin kit.tsx, changed $n\n" if $n != 6' "$CZ/$KIT"
 
 # History: slash commands such as /effort or /plugins fill half the list, so it shows only typed prompts.
 perl -0777 -i -pe "$HIDE" "$CZ/$HIST"
