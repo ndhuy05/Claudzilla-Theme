@@ -6,14 +6,14 @@
     "shared": {
       "label": "#9d7cd8",
       "faint": "#808080",
-      "idle": "#5c9cf5",
+      "idle": "#808080",
       "action": "#7fd88f",
       "dirty": "#f5a742",
       "churn": "#7fd88f"
     },
     "margin": {
       "compacted": "#f5a742",
-      "latest": "#e5c07b"
+      "latest": "#fab283"
     }
   }
 }

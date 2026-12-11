@@ -8,7 +8,7 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 | --- | --- |
 | Claude Code theme | A custom theme named `opencode`, based on `dark`, with opencode's colors. |
 | Status line | Two rows on terminals 125 columns or wider: the path, git changes, model, effort, skill and thinking mark on top, then the meters. Narrower terminals stack the meters on more rows. The meters have solid line bars, full labels (`context`, `cache`, `weekly`) and bars of equal length. Each bar is teal, turns amber at 70% and red at 90%. The cache bar turns amber while the cache cools and gray once it is cold, because a cold cache is routine. Only the git changes stand out on the top row: the path and model are plain text, and the branch, effort and version are gray. The email, time, date, session ID, session name and session time are hidden, and the animations are off. |
-| Margin panel | Its fixed colors (labels, faint text, rewind and done marks) use the opencode palette. It needs claudzilla v1.8.0 or later. |
+| Margin panel | Its fixed colors (labels, faint text, rewind and done marks) use the opencode palette. History's reuse icons are gray and its latest button is peach. It needs claudzilla v1.8.0 or later. |
 | Your messages | Typed prompts show as plain Claude Code messages instead of folio's prompt cards. |
 | Panel rail icons | Material Design icons instead of Codicons. They need a Nerd Font, such as MesloLGS NF. |
 
