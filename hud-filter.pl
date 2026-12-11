@@ -1,5 +1,5 @@
 #!/usr/bin/perl -0777
-# hud-data.mjs key/value lines -> E2 layout: identity row (path, git, model, skill), rule, meters in two columns (ctx over cch | 5h over wk), rule.
+# hud-data.mjs key/value lines -> E2 layout: identity row, rule, meters in two columns (ctx over cch | 5h over wk), rule, activity row.
 # hud.layout "compact" in claudzilla.json: no rules, and all meters on one row when the width allows.
 # Personal copy of claudzilla's claude/hud/hud-filter.pl: opencode palette, line bars, no email, time, date or session info.
 use strict; use warnings;
@@ -110,11 +110,11 @@ sub paint {                     # [char, r, g, b] cells -> string, colour code o
     return $out . "\e[0m";
 }
 my $WID = 10;   # highlight half-width in cells
-# one solid colour per bar, by level: teal, amber from 70%, red from 90%
+# one solid colour per bar, by level: teal, amber from 50%, red above 80%
 # meter titles in full; $LW fits the longest, so stacked bars line up
 my %NAME = (cch => 'cache', ctx => 'context', wk => 'weekly');
 my $LW = 7;
-sub level { my $p = shift // 0; $p >= 90 ? [224,108,117] : $p >= 70 ? [245,167,66] : [86,182,194] }
+sub level { my $p = shift // 0; $p > 80 ? [224,108,117] : $p >= 50 ? [245,167,66] : [86,182,194] }
 # builds a whole meter row as cells, then runs the highlight across all of it -
 # title, bar, figure and note alike. $head is the sweep centre, undef while resting.
 sub meter_line {
@@ -124,8 +124,7 @@ sub meter_line {
     # cache is a clock, not a fill: a solid full bar
     my $cache = $label eq 'cch';
     $f = $n if $cache;
-    # a cold cache is routine, not an error: gray, and amber only while it cools
-    my $cc = !$cache ? level($pct) : $note =~ /cold/ ? [128,128,128] : $pct >= 70 ? [245,167,66] : [86,182,194];
+    my $cc = level($pct);
     my @cell;
     push @cell, [$_, [128,128,128]] for split //, sprintf('%-*s ', $lw, $NAME{$label} // $label); # title
     for my $i (0 .. $n-1) {                                                   # bar
@@ -165,18 +164,12 @@ sub cwd_str { "\e[38;2;238;238;238m$_[0]\e[0m" }
 {   # narrow panes: shed the least important pieces, then trim the path itself
     my $path = $cwd // '~';
     my $p    = '';   # account email hidden
-    # model, skill and thinking share this row, so the status line keeps two rows of its own
-    my $mo = $model;
-    $mo .= "\e[38;2;160;160;160m  $EFFORT\e[0m" if defined $mo && $EFFORT;
-    my @opt = ( [$branch,   sub { $dim->('  ') . "\e[38;2;160;160;160m$G_BRANCH $_[0]\e[0m" }],
-                [$dirty,    sub { $dim->(' ')  . "\e[38;2;245;167;66m$_[0]\e[0m"  }],
-                [$churn,    sub { $dim->('  ') . "\e[38;2;127;216;143m$_[0]\e[0m" }],
-                [$mo,       sub { $dim->(" \x{00B7} ") . "\e[38;2;238;238;238m$_[0]\e[0m" }],
-                [$skill,    sub { $dim->('  ') . "\e[38;2;102;102;102m$G_SKILL $_[0]\e[0m" }],
-                [$thinking, sub { $dim->('  ') . "\e[38;2;250;178;131m\x{25C7} thinking\e[0m" }] );
+    my @opt = ( [$branch, sub { $dim->('  ') . "\e[38;2;157;124;216m$G_BRANCH $_[0]\e[0m" }],
+                [$dirty,  sub { $dim->(' ')  . "\e[38;2;245;167;66m$_[0]\e[0m"  }],
+                [$churn,  sub { $dim->('  ') . "\e[38;2;127;216;143m$_[0]\e[0m" }] );
     my $build = sub {
         my $l = cwd_str($path);
-        for my $o (@opt) { $l .= $o->[1]->($o->[0]) if length($o->[0] // '') }
+        for my $o (@opt) { $l .= $o->[1]->($o->[0]) if defined $o->[0] }
         my $r = $p ne '' ? "\e[38;2;95;158;168m$p\e[0m" : '';
         $r .= ($r ne '' ? $dim->('  ') : '') . "\e[38;2;128;128;128m$ver\e[0m" if defined $ver;
         return ($l, $r);
@@ -185,7 +178,7 @@ sub cwd_str { "\e[38;2;238;238;238m$_[0]\e[0m" }
     if (!$fits->()) { $ver = undef }                         # version first
     if (!$fits->()) { $p =~ s/\@.*// }                       # profile: local part only
     if (!$fits->()) { $p = '' }                              # ...then drop it
-    for my $i (4,5,2,1,0,3) { last if $fits->(); $opt[$i][0] = undef }   # skill, thinking, churn, dirty, branch, model
+    for my $i (2,1,0) { last if $fits->(); $opt[$i][0] = undef }   # churn, dirty, branch
     if (!$fits->() && length($path) > 4) {                    # finally trim the path from the left
         my $room = $W - 1;
         if ($room > 2) { $path = substr($path, 1) while vis($path) > $room - 1; $path = "\x{2026}$path" }
@@ -344,6 +337,32 @@ if ($ONE) {
 }
 
 push @out, rule(3) unless $f{compact};
+
+# activity: model, skill, thinking; uptime flush right
+{   # same treatment as the identity row, measured on the rendered strings
+    my $mo = $model;
+    $mo .= "\e[38;2;245;167;66m  $EFFORT\e[0m" if defined $mo && $EFFORT;
+    my @L = ( [$mo,       sub { "\e[38;2;238;238;238m$_[0]\e[0m" }],
+              [$skill,    sub { "\e[38;2;102;102;102m$G_SKILL $_[0]\e[0m" }],
+              [$thinking, sub { "\e[38;2;157;124;216m\x{25C7} thinking\e[0m" }] );
+    my $clock;   # time and date hidden
+    my @R = ( [$clock,    sub { "\e[38;2;128;128;128m$_[0]\e[0m" }],
+              [undef,     sub { "\e[38;2;128;128;128m$_[0]\e[0m" }],   # session name hidden
+              [undef,     sub { "\e[38;2;102;102;102m$_[0]\e[0m" }],   # session id hidden
+              [undef,     sub { "\e[38;2;128;128;128mup $_[0]\e[0m" }] );   # session time hidden
+    my $build = sub {
+        my $j = $dim->('  ');
+        return (join($j, map { $_->[1]->($_->[0]) } grep { $_->[0] } @L),
+                join($j, map { $_->[1]->($_->[0]) } grep { $_->[0] } @R));
+    };
+    my $fits = sub { fits($build->()) };
+    $R[0][0] = undef unless $fits->();                            # clock
+    for my $i (2,1) { last if $fits->(); $L[$i][0] = undef }     # thinking, skill
+    for my $i (2,1) { last if $fits->(); $R[$i][0] = undef }      # session id, then name
+    $L[0][0] = undef unless $fits->();                            # model, last resort
+    my ($ls,$rs) = $build->();
+    push @out, pad($ls, $rs);
+}
 
 print join("\n", @out), "\n";
 
