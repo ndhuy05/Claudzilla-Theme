@@ -67,6 +67,8 @@ my $ver;
     }
 }
 # branch + dirty from the session cwd; blank when not a repo
+# git status otherwise rewrites the index under index.lock, and a run killed for being slow leaves that lock behind.
+$ENV{GIT_OPTIONAL_LOCKS} = 0;
 my ($branch, $dirty);
 my $churn = '';
 if ($META_CWD) {
