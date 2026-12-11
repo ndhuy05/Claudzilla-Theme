@@ -43,6 +43,38 @@ if ! git -C "$CZ" diff --quiet -- "$KIT"; then
   fi
   git -C "$CZ" checkout -- "$KIT"
 fi
+# The History patch at the end hides slash commands. Undo it only when the file is exactly that patch of its committed copy.
+HIST=plugins/margin/hooks/tab-history.tsx
+HIDE=$(cat <<'PERL'
+$n += s{^(export async function draw\()}{// claudzilla-theme: History hides slash commands; a hidden row passes its Rewound or Compacted line to the next row kept.
+const hideCommands = ({ prompts, rows }: Pick<HistoryReads, 'prompts' | 'rows'>, isCommand: (prompt: Prompt) => boolean) => {
+  const kept: Pick<HistoryReads, 'prompts' | 'rows'> = { prompts: [], rows: [] }
+  let marker: HistoryReads['rows'][number]['marker']
+  prompts.forEach((prompt, i) => {
+    const own = rows[i]?.marker
+    // Compacted outranks Rewound: the rows under it draw faint.
+    if (own && marker !== 'Compacted') marker = own
+    if (isCommand(prompt)) return
+    kept.prompts.push(prompt)
+    kept.rows.push({ isLive: rows[i]?.isLive ?? false, marker })
+    marker = undefined
+  })
+  return kept
+}
+
+$1}m;
+$n += s{const \{ all, prompts, drawnOnly, commands, rows \} = await ctx\.reads\(\)}{const { all: every, drawnOnly, commands, ...got } = await ctx.reads()
+  const all = every.filter(prompt => !isCommand(prompt))
+  const { prompts, rows } = hideCommands(got, isCommand)};
+# Dies inside the program, not in END, so perl -i leaves the file untouched when either line is missing.
+die "apply.sh: expected 2 History lines in margin tab-history.tsx, changed $n\n" if $n != 2;
+PERL
+)
+if ! git -C "$CZ" diff --quiet -- "$HIST"; then
+  git -C "$CZ" show "HEAD:$HIST" | perl -0777 -pe "$HIDE" | cmp -s - "$CZ/$HIST" ||
+    { echo "apply.sh: $CZ/$HIST has edits besides the History patch; resolve them first" >&2; exit 1; }
+  git -C "$CZ" checkout -- "$HIST"
+fi
 # Like claudzilla's own updater, move only to the newest release tag, never past it.
 { git -C "$CZ" fetch -q &&
   git -C "$CZ" merge -q --ff-only "$(git -C "$CZ" describe --tags --abbrev=0 --match 'v[0-9]*' '@{u}')"; } ||
@@ -93,3 +125,6 @@ perl -i -pe '
     for my $k (keys %md) { $n += s/\b$k: [\x27"][^\x27"]*[\x27"]/$k: "\\u{$md{$k}}"/ }
   }
   END { die "apply.sh: expected 6 rail icons in margin kit.tsx, changed $n\n" if $n != 6 }' "$CZ/$KIT"
+
+# History: slash commands such as /effort or /plugins fill half the list, so it shows only typed prompts.
+perl -0777 -i -pe "$HIDE" "$CZ/$HIST"
