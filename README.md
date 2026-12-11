@@ -45,11 +45,12 @@ A personal look for [claudzilla](https://github.com/HT0710/claudzilla) on top of
 1. It stops before changing anything if claudzilla or its `hud` part is missing.
 2. It undoes its prompt card and rail icon patches, and the margin panel edit that older versions of this script made, then updates claudzilla to its newest release.
 3. It links this folder to `~/.claude/claudzilla-theme`, which is where the status line finds `hud-data.mjs` and `hud-filter.pl`. If you move the folder, run `apply.sh` again.
-4. It links `settings.overrides.json` and `theme.json` into `~/.claude`. A real file already at either place is renamed to a `.bak` file first, so nothing is lost.
+4. It links `settings.overrides.json` into `~/.claude`. A real file already there is renamed to a `.bak` file first, so nothing is lost.
 5. It merges `claudzilla.json` into `~/.claude/claudzilla.json`, keeping the keys that are already there.
 6. It runs claudzilla's installer, which merges the settings.
-7. It patches folio in the claudzilla clone so that it stops drawing prompt cards. claudzilla has no setting for this.
-8. It patches margin in the clone to use the Material Design rail icons.
+7. It links `theme.json` into `~/.claude/themes` after the installer, because the installer can rebuild that folder.
+8. It patches folio in the claudzilla clone so that it stops drawing prompt cards. claudzilla has no setting for this.
+9. It patches margin in the clone to use the Material Design rail icons.
 
 ## Font and icons
 
